@@ -19,7 +19,6 @@ h1 {
   line-height: 1.18;
   text-wrap: balance;
 }
-.mask-definitions { position: absolute; }
 .scene {
   --radius: min(280px, 39vw);
   --card-scale: 1;
@@ -56,8 +55,9 @@ h1 {
 .face { overflow: hidden; pointer-events: none; }
 .face p { margin: 0; }
 .face img { display: block; background: #fff; }
-.surface { mask-mode: luminance; }
-.open .surface { mask-image: var(--reveal); }
+.surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+.open .surface.scratched img { opacity: 0; }
+.open .surface canvas { visibility: visible; }
 .open { touch-action: none; cursor: crosshair; }
 .open-card {
   border: 0;

@@ -3,10 +3,8 @@ const ring = scene.querySelector('.ring');
 const project = document.querySelector('.project');
 const instruction = document.querySelector('.instruction');
 const scratchInstructions = document.querySelector('.scratch-instructions');
-const definitions = document.querySelector('.mask-definitions defs');
 const numbers = Object.keys(cardArtwork).filter(key => /^\d+$/.test(key));
 const step = 360 / numbers.length;
-const svgNamespace = 'http://www.w3.org/2000/svg';
 
 const cards = numbers.map((number, index) => {
   const slot = document.createElement('div');
@@ -20,25 +18,13 @@ const cards = numbers.map((number, index) => {
     </article>`;
   ring.append(slot);
 
-  const mask = document.createElementNS(svgNamespace, 'mask');
-  mask.id = `scratch-${number}`;
-  mask.setAttribute('maskUnits', 'objectBoundingBox');
-  mask.setAttribute('maskContentUnits', 'objectBoundingBox');
-  mask.setAttribute('x', '0');
-  mask.setAttribute('y', '0');
-  mask.setAttribute('width', '1');
-  mask.setAttribute('height', '1');
-  mask.innerHTML = '<rect width="1" height="1" fill="white"/><svg width="1" height="1" viewBox="0 0 211 299" preserveAspectRatio="none"></svg>';
-  definitions.append(mask);
-
   const pair = slot.firstElementChild;
-  pair.style.setProperty('--reveal', `url(#${mask.id})`);
   const button = pair.querySelector('button');
   button.addEventListener('click', event => {
     // Pointer clicks are handled by the gesture; keyboard clicks reach this button.
     if (event.detail === 0) selectCard(index);
   });
-  return { pair, button, drawing: mask.lastElementChild };
+  return { pair, button, surface: pair.querySelector('.surface img') };
 });
 
 let angle = 0;
@@ -85,16 +71,44 @@ function closeCard() {
   scratchInstructions.hidden = true;
 }
 
+function startScratch(card) {
+  if (card.drawing) return card.drawing;
+  if (!card.surface.naturalWidth) return null;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = card.surface.naturalWidth;
+  canvas.height = card.surface.naturalHeight;
+  canvas.setAttribute('aria-hidden', 'true');
+  const drawing = canvas.getContext('2d');
+  if (!drawing) return null;
+  drawing.fillStyle = '#fff';
+  drawing.fillRect(0, 0, canvas.width, canvas.height);
+  drawing.drawImage(card.surface, 0, 0);
+  drawing.scale(canvas.width / 211, canvas.height / 299);
+  drawing.globalCompositeOperation = 'destination-out';
+  drawing.lineWidth = 32;
+  drawing.lineCap = 'round';
+  card.surface.after(canvas);
+  card.surface.parentElement.classList.add('scratched');
+  card.drawing = drawing;
+  return drawing;
+}
+
 function extendScratch(event) {
   const bounds = selection.pair.getBoundingClientRect();
-  const x = ((event.clientX - bounds.left) * 211 / bounds.width).toFixed(2);
-  const y = ((event.clientY - bounds.top) * 299 / bounds.height).toFixed(2);
-  if (!gesture.path.hasAttribute('d')) {
-    gesture.stroke = `M ${x} ${y} l .01 0`;
+  const x = (event.clientX - bounds.left) * 211 / bounds.width;
+  const y = (event.clientY - bounds.top) * 299 / bounds.height;
+  const { drawing, lastPoint } = gesture;
+  drawing.beginPath();
+  if (lastPoint) {
+    drawing.moveTo(lastPoint.x, lastPoint.y);
+    drawing.lineTo(x, y);
+    drawing.stroke();
   } else {
-    gesture.stroke += ` L ${x} ${y}`;
+    drawing.arc(x, y, 16, 0, 2 * Math.PI);
+    drawing.fill();
   }
-  gesture.path.setAttribute('d', gesture.stroke);
+  gesture.lastPoint = { x, y };
 }
 
 scene.addEventListener('pointerdown', event => {
@@ -106,24 +120,18 @@ scene.addEventListener('pointerdown', event => {
   scene.setPointerCapture(event.pointerId);
   if (!selection) return;
 
-  const path = document.createElementNS(svgNamespace, 'path');
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'black');
-  path.setAttribute('stroke-width', '32');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-  selection.drawing.append(path);
-  gesture.path = path;
-  extendScratch(event);
+  gesture.drawing = startScratch(selection);
+  if (gesture.drawing) extendScratch(event);
 });
 
 scene.addEventListener('pointermove', event => {
   if (event.pointerId !== gesture?.id) return;
-  if (gesture.path) {
+  if (gesture.drawing) {
     const points = event.getCoalescedEvents?.();
     (points?.length ? points : [event]).forEach(extendScratch);
     return;
   }
+  if (selection) return;
 
   const dx = event.clientX - gesture.x;
   const dy = event.clientY - gesture.y;
@@ -138,7 +146,7 @@ function endGesture(event) {
   if (event.pointerId !== gesture?.id) return;
   const ended = gesture;
   gesture = null;
-  if (ended.path || selection) return;
+  if (selection) return;
   if (ended.dragging) {
     scene.classList.remove('dragging');
     snap(angle);
