@@ -1,10 +1,11 @@
 * { box-sizing: border-box; }
+html, body { overflow: hidden; overscroll-behavior: none; }
 body { margin: 0; font-family: Inter, Arial, sans-serif; }
 .project {
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) 52px;
-  min-height: 420px;
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
 }
@@ -24,12 +25,12 @@ h1 {
   --card-scale: 1;
   perspective: 1100px;
   position: relative;
-  touch-action: pan-y;
+  touch-action: none;
   user-select: none;
   cursor: grab;
 }
 .scene.dragging { cursor: grabbing; }
-.scene.selected { cursor: default; touch-action: none; }
+.scene.selected { cursor: default; }
 .ring, .slot { position: absolute; inset: 0; transform-style: preserve-3d; }
 .ring {
   transform: translateZ(calc(-1 * var(--radius))) rotateY(var(--angle, 0deg));
@@ -49,7 +50,7 @@ h1 {
   pointer-events: auto;
 }
 .pair.open {
-  transform: translate3d(-50%, calc(-50% - 30px), calc(var(--radius) + 78px)) scale(calc(var(--card-scale) * 1.12));
+  transform: translate3d(-50%, calc(-50% - var(--card-lift, 30px)), calc(var(--radius) + 78px)) scale(calc(var(--card-scale) * 1.12));
 }
 .face, .open-card { position: absolute; inset: 0; }
 .face { overflow: hidden; pointer-events: none; }
@@ -87,6 +88,17 @@ h1 {
     transform: translate3d(-50%, -50%, var(--radius)) rotateY(var(--side-turn)) scale(var(--card-scale));
   }
   .selected .pair:not(.open) { opacity: .45; }
+}
+@media (max-height: 420px) {
+  .project { grid-template-rows: auto minmax(0, 1fr) 52px; }
+  h1 { position: relative; inset: auto; margin: 10px auto 0; padding: 0 16px; }
+  .scene { --card-scale: .58; --card-lift: 12px; }
+  .pair { top: 50%; }
+  .pair:not(.open, :has(.open-card:not([hidden]))) { --card-scale: .52; }
+}
+@media (max-height: 340px) {
+  .scene { --card-scale: .46; }
+  .pair:not(.open, :has(.open-card:not([hidden]))) { --card-scale: .42; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ring, .pair { transition: none; }
