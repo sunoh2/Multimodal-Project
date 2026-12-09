@@ -159,6 +159,10 @@ function endGesture(event) {
 scene.addEventListener('pointerup', endGesture);
 scene.addEventListener('pointercancel', endGesture);
 scene.addEventListener('lostpointercapture', endGesture);
+// Prevent Safari from scrolling the page during a one-finger scratch.
+document.addEventListener('touchmove', event => {
+  if (selection && event.touches.length === 1 && event.cancelable) event.preventDefault();
+}, { passive: false });
 project.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
   backgroundPress = Boolean(selection && !event.target.closest('.pair'));

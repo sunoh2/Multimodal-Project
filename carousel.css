@@ -29,7 +29,7 @@ h1 {
   cursor: grab;
 }
 .scene.dragging { cursor: grabbing; }
-.scene.selected { cursor: default; }
+.scene.selected { cursor: default; touch-action: none; }
 .ring, .slot { position: absolute; inset: 0; transform-style: preserve-3d; }
 .ring {
   transform: translateZ(calc(-1 * var(--radius))) rotateY(var(--angle, 0deg));
