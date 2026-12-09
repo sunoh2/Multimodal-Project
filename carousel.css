@@ -1,0 +1,93 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, Arial, sans-serif; }
+.project {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 52px;
+  min-height: 420px;
+  height: 100dvh;
+  overflow: hidden;
+}
+h1 {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(20px, 7vh, 62px) 24px auto;
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+  font-size: clamp(18px, 2.4vw, 28px);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.mask-definitions { position: absolute; }
+.scene {
+  --radius: min(280px, 39vw);
+  --card-scale: 1;
+  perspective: 1100px;
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.scene.dragging { cursor: grabbing; }
+.scene.selected { cursor: default; }
+.ring, .slot { position: absolute; inset: 0; transform-style: preserve-3d; }
+.ring {
+  transform: translateZ(calc(-1 * var(--radius))) rotateY(var(--angle, 0deg));
+  transition: transform 300ms cubic-bezier(.2,.7,.2,1);
+}
+.dragging .ring, .selected .ring { transition: none; }
+.slot { transform: rotateY(var(--slot-angle)); pointer-events: none; }
+.pair {
+  position: absolute;
+  backface-visibility: hidden;
+  left: 50%;
+  top: calc(53% + clamp(0px, 12vh - 48px, 48px));
+  width: 211px;
+  height: 299px;
+  transform: translate3d(-50%, -50%, var(--radius)) scale(var(--card-scale));
+  transition: transform 270ms ease;
+  pointer-events: auto;
+}
+.pair.open {
+  transform: translate3d(-50%, calc(-50% - 30px), calc(var(--radius) + 78px)) scale(calc(var(--card-scale) * 1.12));
+}
+.face, .open-card { position: absolute; inset: 0; }
+.face { overflow: hidden; pointer-events: none; }
+.face p { margin: 0; }
+.face img { display: block; background: #fff; }
+.surface { mask-mode: luminance; }
+.open .surface { mask-image: var(--reveal); }
+.open { touch-action: none; cursor: crosshair; }
+.open-card {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.open-card:focus-visible { outline: 2px solid #373737; outline-offset: 4px; }
+.instructions {
+  position: relative;
+  margin: 0 12px;
+  text-align: center;
+  font-size: 14px;
+}
+.instruction { margin: 0; padding: 8px 0; }
+.scratch-instructions .instruction { padding-bottom: 3px; }
+.return-instruction { margin: 0; color: #555; font-size: 13px; }
+[hidden] { display: none; }
+@media (max-width: 540px), (max-height: 510px) {
+  .scene { --card-scale: .8; }
+}
+@media (max-width: 540px) {
+  .project { grid-template-rows: minmax(0, 1fr) clamp(52px, 13vh, 86px); }
+  .scene { --radius: min(280px, 48vw); }
+  .pair:not(.open, :has(.open-card:not([hidden]))) {
+    --card-scale: .59;
+    --side-turn: calc(10deg * sin(calc(var(--angle, 0deg) + var(--slot-angle))));
+    transform: translate3d(-50%, -50%, var(--radius)) rotateY(var(--side-turn)) scale(var(--card-scale));
+  }
+  .selected .pair:not(.open) { opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring, .pair { transition: none; }
+}
